@@ -1,0 +1,64 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+:root {
+  --radius: 0.375rem;
+  --background: #f4f6f5;
+  --foreground: #162a32;
+  --primary: #00695c;
+  --primary-foreground: white;
+  --border: #d5dfde;
+  --ring: #155eab;
+  --destructive: #ab2736;
+  --muted-foreground: #50636b;
+  --rail: #182d35;
+}
+@theme inline {
+  --font-sans: 'Segoe UI', system-ui, sans-serif;
+  --radius-md: var(--radius);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-card: white;
+  --color-card-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: white;
+  --color-accent: #e0eeeb;
+  --color-accent-foreground: #124d46;
+  --color-secondary: #e8efed;
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: #eef2f1;
+  --color-muted-foreground: var(--muted-foreground);
+  --color-rail: var(--rail);
+  --color-warning: #874600;
+  --color-success: #17633d;
+}
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+  button:enabled {
+    cursor: pointer;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+@layer components {
+  .desk-control {
+    @apply rounded-md border border-slate-400 bg-white px-3 py-2 text-sm leading-6;
+  }
+}
