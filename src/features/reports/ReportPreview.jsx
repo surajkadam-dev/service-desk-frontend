@@ -1,3 +1,4 @@
+import { useRef, useEffect } from 'react'
 import { Download } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -12,7 +13,8 @@ import {
 import { title, message } from '@/features/analytics/format'
 import { calendar } from '@/features/assets/schemas'
 import { timestamp } from '@/features/tickets/workflow'
-import { useDownloadReportMutation } from './reportApi'
+import { useDispatch, useSelector } from 'react-redux'
+import { downloadReport } from '@/store/slices/reportSlice'
 
 function display(key, value) {
   if (value == null) return '—'
@@ -29,11 +31,23 @@ function display(key, value) {
   return String(value)
 }
 export default function ReportPreview({ request, rows }) {
-  const [download, { isLoading, error }] = useDownloadReportMutation()
+  const dispatch = useDispatch()
+  const { loading: isLoading, error } = useSelector((state) => state.report.download)
+  const activeDownload = useRef(null)
+  useEffect(
+    () => () => {
+      activeDownload.current?.abort()
+    },
+    [],
+  )
   const keys = Object.keys(rows[0] ?? {})
   async function save() {
-    const result = await download(request)
-    if (result.data) toast.success('Download started for ' + result.data.name)
+    if (activeDownload.current) return
+    activeDownload.current = dispatch(downloadReport(request))
+    const result = await activeDownload.current
+    activeDownload.current = null
+    if (downloadReport.fulfilled.match(result))
+      toast.success('Download started for ' + result.payload.name)
   }
   return (
     <section className="overflow-hidden rounded-lg border bg-card">
@@ -52,7 +66,7 @@ export default function ReportPreview({ request, rows }) {
       </div>
       {error && (
         <p className="p-4 text-destructive" role="alert">
-          {message(error)}
+          {message({ status: error })}
         </p>
       )}
       {!rows.length ? (

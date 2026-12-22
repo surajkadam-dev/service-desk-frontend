@@ -3,13 +3,11 @@ import Records from '@/components/tables/Records'
 import { column } from '@/components/tables/columns'
 import { timestamp } from '@/features/tickets/workflow'
 import { title } from '@/features/analytics/format'
-import { useReportHistoryQuery } from './reportApi'
+import useRecords from '@/utils/useRecords'
+import { fetchReportHistory } from '@/store/slices/reportSlice'
 export default function ReportHistory() {
   const [page, setPage] = useState(0)
-  const query = useReportHistoryQuery(page, {
-    refetchOnMountOrArgChange: true,
-    refetchOnFocus: true,
-  })
+  const query = useRecords('report', 'history', fetchReportHistory, page)
   return (
     <section className="mt-8">
       <h2 className="mb-3 text-lg font-semibold">Report history</h2>

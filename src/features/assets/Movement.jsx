@@ -4,13 +4,15 @@ import Control from '@/components/forms/Control'
 import Editor from '@/components/forms/Editor'
 import { label } from '@/features/tickets/workflow'
 import PersonPicker from './PersonPicker'
-import { useMoveAssetMutation } from './assetApi'
+
+import { useDispatch } from 'react-redux'
+import { moveAsset } from '@/store/slices/assetSlice'
 import { MOVES, movementSchema } from './schemas'
 
 function MovementForm({ row, close }) {
   const choices = MOVES[row.status]
   const [action, setAction] = useState(choices[0])
-  const [save] = useMoveAssetMutation()
+  const dispatch = useDispatch()
   return (
     <>
       <label className="text-sm font-medium">
@@ -38,7 +40,7 @@ function MovementForm({ row, close }) {
           engineerId: '',
         }}
         schema={movementSchema(action)}
-        save={(values) => save({ ...values, id: row.id, action })}
+        save={(values) => dispatch(moveAsset({ ...values, id: row.id, action }))}
         close={close}
         submit={'Confirm ' + label(action).toLowerCase()}
         conflict="The asset or owner is no longer eligible. Review the current status."

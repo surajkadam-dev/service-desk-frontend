@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
-import { useDirectoryQuery, usePeopleQuery } from '@/features/organisation/organisationApi'
+import useRecords from '@/utils/useRecords'
+import { fetchEngineers } from '@/store/slices/engineerSlice'
+import { fetchStaff } from '@/store/slices/employeeSlice'
 import Pagination from '@/components/tables/Pagination'
 import Feedback from '@/components/feedback/Feedback'
 
@@ -8,12 +10,20 @@ export default function PersonPicker({ engineers = false, exclude }) {
   const [page, setPage] = useState(0)
   const [selection, setSelection] = useState('')
   const name = engineers ? 'engineerId' : 'ownerId'
-  const directory = useDirectoryQuery(
-    { engineers: true, page, sort: 'name', direction: 'asc' },
-    { skip: !engineers },
+  const params = useMemo(
+    () => (engineers ? { page, size: 20, sort: 'name', direction: 'asc' } : { page }),
+    [engineers, page],
   )
-  const people = usePeopleQuery({ page }, { skip: engineers })
-  const { currentData: data, error, refetch } = engineers ? directory : people
+  const {
+    currentData: data,
+    error,
+    refetch,
+  } = useRecords(
+    engineers ? 'engineer' : 'employee',
+    engineers ? 'directory' : 'people',
+    engineers ? fetchEngineers : fetchStaff,
+    params,
+  )
   const {
     setValue,
     formState: { errors },

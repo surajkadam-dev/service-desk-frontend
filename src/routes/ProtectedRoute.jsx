@@ -1,33 +1,46 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
-import { useSelector } from 'react-redux'
-import { useMeQuery } from '@/features/auth/authApi'
+import { lazy, useEffect, useCallback } from 'react'
+import { useSelector, useDispatch } from 'react-redux'
+import { Navigate, Outlet, useLocation, createPath } from 'react-router-dom'
+import { fetchProfile } from '@/store/slices/userSlice'
 import Feedback from '@/components/feedback/Feedback'
-import SessionAction from '@/features/auth/SessionAction'
-export default function ProtectedRoute() {
+const SessionAction = lazy(() => import('@/features/auth/SessionAction'))
+
+const ProtectedRoute = () => {
   const location = useLocation()
-  const active = useSelector((state) => state.session === 'authenticated')
-  const { data, isError, refetch } = useMeQuery(undefined, {
-    skip: !active,
-    refetchOnFocus: true,
-    refetchOnReconnect: true,
-  })
-  if (!active) return <Navigate to="/login" replace state={{ from: location.pathname }} />
-  if (isError)
+  const dispatch = useDispatch()
+  const { user, status, error } = useSelector((state) => state.user)
+  const active = status === 'authenticated'
+  const verifyProfile = useCallback(() => dispatch(fetchProfile()), [dispatch])
+
+  useEffect(() => {
+    if (!active) return
+    verifyProfile()
+    window.addEventListener('focus', verifyProfile)
+    window.addEventListener('online', verifyProfile)
+    return () => {
+      window.removeEventListener('focus', verifyProfile)
+      window.removeEventListener('online', verifyProfile)
+    }
+  }, [active, verifyProfile])
+
+  if (!active) return <Navigate to="/login" replace state={{ from: createPath(location) }} />
+  if (error)
     return (
       <div className="mx-auto mt-12 max-w-lg space-y-4">
         <Feedback
           title="Unable to verify your account"
           message="Check your connection and try again."
-          onRetry={refetch}
+          onRetry={verifyProfile}
         />
         <SessionAction />
       </div>
     )
-  if (!data)
+  if (!user)
     return (
       <p className="p-6" role="status">
         Checking account…
       </p>
     )
-  return <Outlet context={data} />
+  return <Outlet context={user} />
 }
+export default ProtectedRoute

@@ -4,7 +4,8 @@ import { toast } from 'sonner'
 import Field from '@/components/forms/Field'
 import { Button } from '@/components/ui/button'
 import { login, changePassword } from './schemas'
-import { useLoginMutation, usePasswordMutation } from './authApi'
+import { useDispatch } from 'react-redux'
+import { loginUser, changeUserPassword } from '@/store/slices/userSlice'
 import { errorMessage } from './errors'
 
 const modes = {
@@ -13,8 +14,7 @@ const modes = {
 }
 export default function CredentialsForm({ mode }) {
   const changing = mode === 'password'
-  const [signIn] = useLoginMutation()
-  const [change] = usePasswordMutation()
+  const dispatch = useDispatch()
   const {
     register: bind,
     handleSubmit,
@@ -22,9 +22,9 @@ export default function CredentialsForm({ mode }) {
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(modes[mode].schema) })
   async function submit(values) {
-    const action = changing ? change : signIn
+    const action = changing ? changeUserPassword : loginUser
     try {
-      await action(values).unwrap()
+      await dispatch(action(values))
       if (changing) toast.success('Password changed. Sign in again on all devices.')
     } catch (error) {
       const message =

@@ -3,14 +3,19 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import Feedback from '@/components/feedback/Feedback'
 import Pagination from '@/components/tables/Pagination'
-import { useCommentMutation, useHistoryQuery } from '../api/ticketApi'
+import { addComment, fetchTicketHistory } from '@/store/slices/ticketSlice'
+import useTicketRead from '@/features/tickets/useTicketRead'
+import { useSelector, useDispatch } from 'react-redux'
+import { useMemo } from 'react'
 import { requiredText } from '../schemas'
 import { label, ticketError, timestamp } from '../workflow'
 
 function Composer({ id, internalAllowed, onPosted }) {
   const [internal, setInternal] = useState(false)
   const [validation, setValidation] = useState('')
-  const [post, { isLoading, error }] = useCommentMutation()
+  const dispatch = useDispatch()
+  const [error, setError] = useState(null)
+  const isLoading = useSelector((state) => state.ticket.comment.loading)
   async function submit(event) {
     event.preventDefault()
     const form = event.currentTarget
@@ -20,11 +25,15 @@ function Composer({ id, internalAllowed, onPosted }) {
       return
     }
     setValidation('')
-    const response = await post({
-      id,
-      body: { text: result.data, internal: internalAllowed && internal },
-    })
-    if (!response.error) {
+    const response = await dispatch(
+      addComment({
+        id,
+        body: { text: result.data, internal: internalAllowed && internal },
+      }),
+    )
+    if (response.error) setError(response.payload)
+    else {
+      setError(null)
       form.reset()
       setInternal(false)
       onPosted()
@@ -65,14 +74,8 @@ function Composer({ id, internalAllowed, onPosted }) {
 }
 export default function Timeline({ id, internalAllowed }) {
   const [page, setPage] = useState(0)
-  const {
-    currentData: events,
-    error,
-    refetch,
-  } = useHistoryQuery(
-    { id, page, internalAllowed },
-    { refetchOnMountOrArgChange: true, refetchOnFocus: true },
-  )
+  const args = useMemo(() => ({ id, page, internalAllowed }), [id, page, internalAllowed])
+  const { data: events, error, refetch } = useTicketRead('history', fetchTicketHistory, args)
   return (
     <section className="rounded-lg border bg-card p-5 text-sm">
       <h2 className="text-lg font-semibold">Activity</h2>

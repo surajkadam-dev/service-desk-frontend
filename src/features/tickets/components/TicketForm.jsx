@@ -4,25 +4,22 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import Field from '@/components/forms/Field'
 import Feedback from '@/components/feedback/Feedback'
-import { useMeQuery } from '@/features/auth/authApi'
-import {
-  useCategoriesQuery,
-  useCreateTicketMutation,
-  useEditTicketMutation,
-} from '../api/ticketApi'
+import { fetchTicketCategories, createTicket, updateTicket } from '@/store/slices/ticketSlice'
+import useTicketRead from '@/features/tickets/useTicketRead'
+import { useSelector, useDispatch } from 'react-redux'
+
 import { ticketSchema } from '../schemas'
 import { PRIORITIES, label, ticketError } from '../workflow'
 import AssetPicker from './AssetPicker'
 
 export default function TicketForm({ ticket, onSaved }) {
-  const { data: user } = useMeQuery()
+  const user = useSelector((state) => state.user.user)
+  const dispatch = useDispatch()
   const {
     data: categories,
     error,
     refetch,
-  } = useCategoriesQuery(undefined, { refetchOnMountOrArgChange: true })
-  const [create] = useCreateTicketMutation()
-  const [edit] = useEditTicketMutation()
+  } = useTicketRead('categories', fetchTicketCategories)
   const {
     register,
     handleSubmit,
@@ -41,7 +38,9 @@ export default function TicketForm({ ticket, onSaved }) {
   })
   async function save(body) {
     try {
-      const saved = await (ticket ? edit({ id: ticket.id, body }) : create(body)).unwrap()
+      const saved = await dispatch(
+        ticket ? updateTicket({ id: ticket.id, body }) : createTicket(body),
+      ).unwrap()
       toast.success(saved.number + (ticket ? ' updated' : ' raised'))
       onSaved(saved)
     } catch (failure) {

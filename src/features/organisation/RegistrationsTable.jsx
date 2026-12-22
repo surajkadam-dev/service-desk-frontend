@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useDispatch } from 'react-redux'
 import { Button } from '@/components/ui/button'
 import Records from '@/components/tables/Records'
 import { column } from '@/components/tables/columns'
 import { timestamp, label } from '@/features/tickets/workflow'
-import { useRegistrationsQuery } from './employeeRegistrationApi'
+import { fetchRegistrations, clearRegistrations } from '@/store/slices/registrationCodeSlice'
+import useRecords from '@/utils/useRecords'
 
 const colours = {
   PENDING: 'bg-amber-50 text-warning',
@@ -30,13 +32,15 @@ function Actions({ row, open }) {
   )
 }
 export default function RegistrationsTable({ open }) {
+  const dispatch = useDispatch()
+  useEffect(
+    () => () => {
+      dispatch(clearRegistrations())
+    },
+    [dispatch],
+  )
   const [filters, setFilters] = useState({ page: 0, size: 20, sort: 'id', direction: 'desc' })
-  const query = useRegistrationsQuery(filters, {
-    refetchOnFocus: true,
-    refetchOnReconnect: true,
-    pollingInterval: 60000,
-    skipPollingIfUnfocused: true,
-  })
+  const query = useRecords('registrationCode', 'records', fetchRegistrations, filters)
   function sortBy(sort) {
     setFilters({
       ...filters,

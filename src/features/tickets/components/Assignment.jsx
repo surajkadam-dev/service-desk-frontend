@@ -2,13 +2,22 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import Feedback from '@/components/feedback/Feedback'
 import { Button } from '@/components/ui/button'
-import { useMatchesQuery, useTransitionMutation } from '../api/ticketApi'
+import { fetchRecommendations, transitionTicket } from '@/store/slices/ticketSlice'
+import useTicketRead from '@/features/tickets/useTicketRead'
+import { useSelector, useDispatch } from 'react-redux'
+
 import { ticketError } from '../workflow'
 
 export default function Assignment({ ticket, command, onSaved }) {
-  const { data, error, refetch, isFetching } = useMatchesQuery(ticket.id)
+  const { data, error, refetch, isFetching } = useTicketRead(
+    'recommendations',
+    fetchRecommendations,
+    ticket.id,
+  )
   const [engineerId, select] = useState()
-  const [assign, { error: failure, isLoading }] = useTransitionMutation()
+  const dispatch = useDispatch()
+  const [failure, setFailure] = useState(null)
+  const isLoading = useSelector((state) => state.ticket.transition.loading)
   if (error)
     return (
       <Feedback
@@ -21,8 +30,13 @@ export default function Assignment({ ticket, command, onSaved }) {
   const candidates = data.filter((person) => person.id !== ticket.assignedTo)
   async function submit(event) {
     event.preventDefault()
-    const result = await assign({ id: ticket.id, command, body: { engineerId } })
-    if (result.data) {
+    const result = await dispatch(
+      transitionTicket({ id: ticket.id, command, body: { engineerId } }),
+    )
+    if (transitionTicket.rejected.match(result)) {
+      setFailure(result.payload)
+      select(undefined)
+    } else {
       toast.success('Engineer assigned')
       onSaved()
     }

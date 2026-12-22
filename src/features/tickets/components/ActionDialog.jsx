@@ -2,13 +2,18 @@ import { useState } from 'react'
 import { Dialog } from 'radix-ui'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { useTransitionMutation } from '../api/ticketApi'
+import { transitionTicket } from '@/store/slices/ticketSlice'
+
+import { useSelector, useDispatch } from 'react-redux'
+
 import { requiredText } from '../schemas'
 import { ticketError, transitionPayload } from '../workflow'
 
 function CommandForm({ ticket, action, title, onSaved }) {
   const [validation, setValidation] = useState('')
-  const [transition, { error, isLoading }] = useTransitionMutation()
+  const dispatch = useDispatch()
+  const [error, setError] = useState(null)
+  const isLoading = useSelector((state) => state.ticket.transition.loading)
   const needsText = ['hold', 'cancel', 'reopen', 'resolve'].includes(action)
   const limit = action === 'resolve' ? 4000 : 1000
   async function submit(event) {
@@ -23,8 +28,11 @@ function CommandForm({ ticket, action, title, onSaved }) {
       text = result.data
     }
     setValidation('')
-    const response = await transition({ id: ticket.id, ...transitionPayload(action, text) })
-    if (response.data) {
+    const response = await dispatch(
+      transitionTicket({ id: ticket.id, ...transitionPayload(action, text) }),
+    )
+    if (transitionTicket.rejected.match(response)) setError(response.payload)
+    else {
       toast.success(ticket.number + ' updated')
       onSaved()
     }

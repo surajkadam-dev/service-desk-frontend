@@ -3,12 +3,13 @@ import Panel from '@/components/common/Panel'
 import Records from '@/components/tables/Records'
 import { column } from '@/components/tables/columns'
 import { timestamp, label } from '@/features/tickets/workflow'
-import { useAssetHistoryQuery, useIncidentsQuery } from './assetApi'
+import useRecords from '@/utils/useRecords'
+import { fetchAssetHistory, fetchAssetIncidents } from '@/store/slices/assetSlice'
 import { calendar } from './schemas'
 
 function History({ id }) {
-  const history = useAssetHistoryQuery(id, { refetchOnMountOrArgChange: true })
-  const incidents = useIncidentsQuery(id, { refetchOnMountOrArgChange: true })
+  const history = useRecords('asset', 'history', fetchAssetHistory, id)
+  const incidents = useRecords('asset', 'incidents', fetchAssetIncidents, id)
   return (
     <>
       <h3 className="font-semibold">Movements and maintenance</h3>

@@ -2,10 +2,12 @@ import Panel from '@/components/common/Panel'
 import Editor from '@/components/forms/Editor'
 import Control from '@/components/forms/Control'
 import DepartmentSelect from '@/features/organisation/DepartmentSelect'
-import { useSaveAssetMutation } from './assetApi'
+
+import { useDispatch } from 'react-redux'
+import { saveAsset } from '@/store/slices/assetSlice'
 import { assetSchema, TYPES } from './schemas'
 export default function AssetEditor({ row = {} }) {
-  const [save] = useSaveAssetMutation()
+  const dispatch = useDispatch()
   const defaults = {
     tag: row.tag ?? '',
     name: row.name ?? '',
@@ -30,7 +32,7 @@ export default function AssetEditor({ row = {} }) {
           schema={assetSchema}
           defaults={defaults}
           close={close}
-          save={(values) => save({ ...values, id: row.id })}
+          save={(values) => dispatch(saveAsset({ ...values, id: row.id }))}
           conflict="Check for duplicate tags or serial numbers and confirm that the asset has not been retired."
         >
           <Control name="tag" label="Asset tag" />

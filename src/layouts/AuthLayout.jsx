@@ -1,14 +1,18 @@
-import { Outlet } from 'react-router-dom'
+import { Outlet, useMatch } from 'react-router-dom'
 import Brand from '@/components/common/Brand'
-export default function AuthLayout() {
+
+const AuthLayout = () => {
+  const registering = useMatch('/register')
   return (
-    <main className="grid min-h-dvh place-items-center p-5">
-      <div className="w-full max-w-md space-y-6">
+    <main className="grid min-h-dvh place-items-center bg-background px-4 py-8 sm:px-6">
+      <div className={registering ? 'w-full min-w-0 max-w-2xl' : 'w-full min-w-0 max-w-md'}>
         <Brand />
-        <div className="rounded-lg border bg-card p-6 shadow-sm sm:p-8">
+        <div className="mt-6 rounded-lg border bg-card p-5 shadow-sm sm:p-8">
           <Outlet />
         </div>
       </div>
     </main>
   )
 }
+
+export default AuthLayout

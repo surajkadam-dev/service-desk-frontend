@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import { useAssetsForTicketQuery } from '../api/ticketApi'
+import { fetchTicketAssets } from '@/store/slices/ticketSlice'
+import useTicketRead from '@/features/tickets/useTicketRead'
+
+import { useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import Pagination from '@/components/tables/Pagination'
 
@@ -7,12 +10,12 @@ export default function AssetPicker({ user, onChange }) {
   const [page, setPage] = useState(0)
   const [q, setQuery] = useState('')
   const [selection, setSelection] = useState(null)
-  const { currentData, error, refetch } = useAssetsForTicketQuery({
-    page,
-    q,
-    user: user.id,
-    role: user.role,
-  })
+  const args = useMemo(() => ({ page, q }), [page, q])
+  const {
+    data: currentData,
+    error,
+    refetch,
+  } = useTicketRead('assets', fetchTicketAssets, args)
   const owned = currentData?.filter(
     (asset) => asset.owner_id === user.id && asset.status === 'ASSIGNED',
   )

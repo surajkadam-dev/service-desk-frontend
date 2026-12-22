@@ -1,64 +1,84 @@
 import { Link, useLocation } from 'react-router-dom'
-import DataTable from '@/components/tables/DataTable'
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import Badge from './Badge'
 import { timestamp } from '../workflow'
-const columns = [
-  {
-    accessorKey: 'id',
-    header: 'Ticket',
-    cell: ({ row }) => <TicketLink ticket={row.original} />,
-  },
-  {
-    accessorKey: 'title',
-    header: 'Subject',
-    cell: ({ getValue }) => (
-      <div className="max-w-xs whitespace-normal break-words font-medium">{getValue()}</div>
-    ),
-  },
-  ...['status', 'priority'].map((key) => ({
-    accessorKey: key,
-    header: key === 'status' ? 'Status' : 'Priority',
-    enableSorting: false,
-    cell: ({ getValue }) => <Badge value={getValue()} />,
-  })),
-  {
-    accessorKey: 'assignedTo',
-    header: 'Engineer',
-    enableSorting: false,
-    cell: ({ getValue }) => (getValue() ? '#' + getValue() : 'Unassigned'),
-  },
-  ...['createdAt', 'updatedAt'].map((key) => ({
-    accessorKey: key,
-    header: key === 'createdAt' ? 'Created' : 'Updated',
-    cell: ({ getValue }) => timestamp(getValue()),
-  })),
-]
-function TicketLink({ ticket }) {
+
+const TicketTable = ({ rows, params, update }) => {
   const { search } = useLocation()
+  const sortableHeader = (key, title) => {
+    const active = params.sort === key
+    const ascending = params.direction === 'asc'
+    const Icon = !active ? ArrowUpDown : ascending ? ArrowUp : ArrowDown
+    return (
+      <th
+        scope="col"
+        aria-sort={active ? (ascending ? 'ascending' : 'descending') : undefined}
+      >
+        <button
+          type="button"
+          className="flex items-center gap-1 px-4 py-3"
+          onClick={() =>
+            update({ sort: key, direction: active && ascending ? 'desc' : 'asc' })
+          }
+        >
+          {title}
+          <Icon size={14} aria-hidden="true" />
+        </button>
+      </th>
+    )
+  }
   return (
-    <Link
-      to={'/tickets/' + ticket.id}
-      state={{ queue: search }}
-      className="font-semibold text-primary hover:underline"
-    >
-      {ticket.number}
-    </Link>
+    <div className="overflow-x-auto">
+      <table
+        aria-label="Support tickets"
+        className="w-full text-left text-sm whitespace-nowrap"
+      >
+        <thead className="bg-muted">
+          <tr>
+            {sortableHeader('id', 'Ticket')}
+            {sortableHeader('title', 'Subject')}
+            <th scope="col" className="px-4">
+              Status
+            </th>
+            <th scope="col" className="px-4">
+              Priority
+            </th>
+            <th scope="col" className="px-4">
+              Engineer
+            </th>
+            {sortableHeader('createdAt', 'Created')}
+            {sortableHeader('updatedAt', 'Updated')}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((ticket) => (
+            <tr key={ticket.id} className="border-t hover:bg-accent [&>td]:px-4 [&>td]:py-3">
+              <td>
+                <Link
+                  to={'/tickets/' + ticket.id}
+                  state={{ queue: search }}
+                  className="font-semibold text-primary hover:underline"
+                >
+                  {ticket.number}
+                </Link>
+              </td>
+              <td className="min-w-48 max-w-xs font-medium break-words whitespace-normal">
+                {ticket.title}
+              </td>
+              <td>
+                <Badge value={ticket.status} />
+              </td>
+              <td>
+                <Badge value={ticket.priority} />
+              </td>
+              <td>{ticket.assignedTo == null ? 'Unassigned' : '#' + ticket.assignedTo}</td>
+              <td>{timestamp(ticket.createdAt)}</td>
+              <td>{timestamp(ticket.updatedAt)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
-export default function TicketTable({ rows, params, update }) {
-  return (
-    <DataTable
-      columns={columns}
-      rows={rows}
-      caption="Support tickets"
-      sort={params.sort}
-      direction={params.direction}
-      onSort={(sort) =>
-        update({
-          sort,
-          direction: params.sort === sort && params.direction === 'asc' ? 'desc' : 'asc',
-        })
-      }
-    />
-  )
-}
+export default TicketTable

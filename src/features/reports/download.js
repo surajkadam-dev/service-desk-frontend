@@ -16,12 +16,13 @@ export function filename(disposition, format) {
   return safe + '.' + format.toLowerCase()
 }
 
-// Consume the binary here so only serialisable metadata reaches the RTK cache.
-export async function readDownload(response, format) {
+// Consume the binary here so only serialisable metadata reaches Redux.
+export async function readDownload(response, format, signal) {
   if (!response.ok) return response.json().catch(() => null)
   const mime = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
   if (!types[format] || mime !== types[format]) return null
   const file = await response.blob()
+  signal?.throwIfAborted()
   if (!file.size) return null
   const name = filename(response.headers.get('content-disposition'), format)
   const url = URL.createObjectURL(file)

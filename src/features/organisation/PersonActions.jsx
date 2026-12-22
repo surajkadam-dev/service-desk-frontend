@@ -4,19 +4,20 @@ import Panel from '@/components/common/Panel'
 import Editor from '@/components/forms/Editor'
 import Control from '@/components/forms/Control'
 import { optionalId } from '@/components/forms/validation'
-import DepartmentSelect from './DepartmentSelect'
-import { useRoleMutation, useAccountMutation } from './organisationApi'
+import { DepartmentField } from './DepartmentSelect'
+import { useDispatch } from 'react-redux'
+import { changeRole, updateAccount } from '@/store/slices/employeeSlice'
 
 const roleSchema = z.object({ role: z.enum(['ADMIN', 'ENGINEER', 'EMPLOYEE']) })
 export function RoleEditor({ row }) {
-  const [save] = useRoleMutation()
+  const dispatch = useDispatch()
   return (
     <Panel label="Change role" title={'Change role · ' + row.name}>
       {(close) => (
         <Editor
           schema={roleSchema}
           defaults={{ role: row.role }}
-          save={(values) => save({ id: row.id, ...values })}
+          save={(values) => dispatch(changeRole({ id: row.id, ...values }))}
           close={close}
           submit="Confirm role change"
           conflict="Keep an active administrator and reassign outstanding engineer tickets before changing roles."
@@ -41,20 +42,25 @@ function AccessWarning() {
     </p>
   )
 }
-export function AccountEditor({ row }) {
-  const [save] = useAccountMutation()
+export function AccountEditor({ row, departmentQuery }) {
+  const dispatch = useDispatch()
   return (
     <Panel label="Account" title={row.name + ' · #' + row.id}>
       {(close) => (
         <Editor
           schema={accountSchema}
           defaults={{ active: !!row.active, departmentId: row.department_id ?? '' }}
-          save={(values) => save({ id: row.id, ...values })}
+          save={(values) => dispatch(updateAccount({ id: row.id, ...values }))}
           close={close}
           submit="Confirm account changes"
           conflict="Check the department, active assignments and last administrator restriction."
         >
-          <DepartmentSelect current={row.department_id} />
+          <DepartmentField
+            current={row.department_id}
+            data={departmentQuery.currentData}
+            error={departmentQuery.error}
+            refetch={departmentQuery.refetch}
+          />
           <Control name="active" type="checkbox" label="Account active" />
           <AccessWarning />
         </Editor>

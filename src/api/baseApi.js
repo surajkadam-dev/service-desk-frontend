@@ -1,25 +1,13 @@
-import { createApi } from '@reduxjs/toolkit/query/react'
-import { baseQuery } from './baseQuery'
-// Each feature injects its own endpoints into this shared cache.
-export const baseApi = createApi({
+import { resetOperations } from '@/store/slices/operationsSlice'
+import { resetNotifications } from '@/store/slices/notificationSlice'
+
+// Legacy reset entry point for consumers of the former query store.
+export const baseApi = {
   reducerPath: 'deskApi',
-  baseQuery,
-  tagTypes: [
-    'Profile',
-    'Session',
-    'Ticket',
-    'History',
-    'Summary',
-    'Notification',
-    'Matches',
-    'Asset',
-    'Catalogue',
-    'Department',
-    'People',
-    'Registrations',
-    'Audit',
-    'Policy',
-    'ReportHistory',
-  ],
-  endpoints: () => ({}),
-})
+  util: {
+    resetApiState: () => (dispatch) => {
+      dispatch(resetOperations())
+      dispatch(resetNotifications())
+    },
+  },
+}

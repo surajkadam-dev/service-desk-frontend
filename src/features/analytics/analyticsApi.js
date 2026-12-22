@@ -1,18 +1,23 @@
-import { baseApi } from '@/api/baseApi'
-const tags = ['Summary', 'People', 'Department', 'Asset']
-export const analyticsApi = baseApi.injectEndpoints({
-  endpoints: (build) => ({
-    workSummary: build.query({ query: () => 'work/summary', providesTags: ['Summary'] }),
-    stats: build.query({ query: () => 'dashboard/stats', providesTags: ['Summary'] }),
-    overview: build.query({
-      query: (params) => ({ url: 'analytics/overview', params }),
-      providesTags: tags,
-    }),
-    series: build.query({
-      query: ({ name, filters }) => ({ url: 'analytics/' + name, params: filters }),
-      providesTags: tags,
-    }),
-  }),
-})
-export const { useWorkSummaryQuery, useStatsQuery, useOverviewQuery, useSeriesQuery } =
-  analyticsApi
+import { fetchAnalyticsOverview, fetchAnalyticsSeries } from '@/store/slices/analyticsSlice'
+import { fetchDashboardStats } from '@/store/slices/dashboardSlice'
+import { fetchProfile } from '@/store/slices/userSlice'
+
+// Standalone callers may sign in without mounting the profile guard.
+function stats() {
+  return (dispatch, getState) => {
+    const result = (async () => {
+      if (!getState().user.user) await dispatch(fetchProfile()).unwrap()
+      return dispatch(fetchDashboardStats()).unwrap()
+    })()
+    result.unwrap = () => result
+    return result
+  }
+}
+export const analyticsApi = {
+  endpoints: {
+    workSummary: { initiate: stats },
+    stats: { initiate: stats },
+    overview: { initiate: (filters) => fetchAnalyticsOverview(filters) },
+    series: { initiate: (params) => fetchAnalyticsSeries(params) },
+  },
+}

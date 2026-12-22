@@ -1,11 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useWatch } from 'react-hook-form'
 import Control from '@/components/forms/Control'
-import {
-  useCatalogueQuery,
-  useDirectoryQuery,
-  useDepartmentsQuery,
-} from '@/features/organisation/organisationApi'
+import useRecords from '@/utils/useRecords'
+import { fetchDepartments } from '@/store/slices/departmentSlice'
+import { fetchCatalogue } from '@/store/slices/categorySlice'
+import { fetchEngineers } from '@/store/slices/engineerSlice'
 import { STATUSES, PRIORITIES, label } from '@/features/tickets/workflow'
 import { TYPES } from '@/features/assets/schemas'
 import { scopeFor, GROUPS } from './filters'
@@ -26,11 +25,12 @@ function Options({ name, title, values }) {
 function EngineerSelect() {
   const [page, setPage] = useState(0)
   const selected = useWatch({ name: 'engineerId' })
+  const params = useMemo(() => ({ page, size: 20, sort: 'name', direction: 'asc' }), [page])
   const {
     currentData: data,
-    isError,
+    error: isError,
     refetch,
-  } = useDirectoryQuery({ engineers: true, page, sort: 'name', direction: 'asc' })
+  } = useRecords('engineer', 'directory', fetchEngineers, params)
   return (
     <div>
       <Control name="engineerId" label="Engineer">
@@ -73,8 +73,20 @@ function EngineerSelect() {
 export default function FilterFields({ report = false }) {
   const type = useWatch({ name: 'reportType' })
   const scope = scopeFor(type)
-  const departments = useDepartmentsQuery(undefined, { skip: scope === 'audit' })
-  const categories = useCatalogueQuery('CATEGORY', { skip: scope !== 'tickets' })
+  const departments = useRecords(
+    'department',
+    'list',
+    fetchDepartments,
+    undefined,
+    scope !== 'audit',
+  )
+  const categories = useRecords(
+    'category',
+    'list',
+    fetchCatalogue,
+    'CATEGORY',
+    scope === 'tickets',
+  )
   return (
     <div className={'grid gap-3 text-sm sm:grid-cols-2 ' + (report ? '' : 'xl:grid-cols-4')}>
       <Control name="fromDate" type="date" label="From (UTC)" />
@@ -93,13 +105,13 @@ export default function FilterFields({ report = false }) {
           <div>
             <Control name="departmentId" label="Department">
               <option value="">All departments</option>
-              {departments.data?.map((row) => (
+              {departments.currentData?.map((row) => (
                 <option key={row.id} value={row.id}>
                   {row.name}
                 </option>
               ))}
             </Control>
-            {departments.isError && (
+            {departments.error && (
               <button type="button" onClick={departments.refetch}>
                 Retry departments
               </button>
@@ -117,9 +129,9 @@ export default function FilterFields({ report = false }) {
             <Options
               name="category"
               title="Category"
-              values={categories.data?.map((row) => row.code) ?? []}
+              values={categories.currentData?.map((row) => row.code) ?? []}
             />
-            {categories.isError && (
+            {categories.error && (
               <button type="button" onClick={categories.refetch}>
                 Retry categories
               </button>

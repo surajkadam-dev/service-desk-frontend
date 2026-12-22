@@ -1,7 +1,15 @@
 import Control from '@/components/forms/Control'
-import { useDepartmentsQuery } from './organisationApi'
+import useRecords from '@/utils/useRecords'
+import { fetchDepartments } from '@/store/slices/departmentSlice'
 export default function DepartmentSelect({ current }) {
-  const { data, error, refetch } = useDepartmentsQuery()
+  const {
+    currentData: data,
+    error,
+    refetch,
+  } = useRecords('department', 'list', fetchDepartments)
+  return <DepartmentField current={current} data={data} error={error} refetch={refetch} />
+}
+export function DepartmentField({ current, data, error, refetch }) {
   return (
     <>
       <Control name="departmentId" label="Department">

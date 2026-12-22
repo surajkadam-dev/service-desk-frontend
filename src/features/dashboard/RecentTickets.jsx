@@ -1,15 +1,20 @@
 import { Link } from 'react-router-dom'
 import Feedback from '@/components/feedback/Feedback'
-import { useTicketsQuery } from '@/features/tickets/api/ticketApi'
+import { useDispatch, useSelector } from 'react-redux'
+import { fetchRecentTickets } from '@/store/slices/dashboardSlice'
 import { queues, timestamp } from '@/features/tickets/workflow'
 import Badge from '@/features/tickets/components/Badge'
 export default function RecentTickets({ role }) {
   const scope = Object.keys(queues(role))[0]
-  const { currentData, error, refetch } = useTicketsQuery(
-    { role, scope, params: { page: 0, size: 5, sort: 'updatedAt', direction: 'desc' } },
-    { refetchOnFocus: true, refetchOnMountOrArgChange: true },
-  )
-  if (error) return <Feedback title="Unable to load recent tickets" onRetry={refetch} />
+  const dispatch = useDispatch()
+  const { data: tickets, error } = useSelector((state) => state.dashboard.recent)
+  if (error)
+    return (
+      <Feedback
+        title="Unable to load recent tickets"
+        onRetry={() => dispatch(fetchRecentTickets())}
+      />
+    )
   return (
     <section className="rounded-lg border bg-card">
       <div className="flex flex-wrap justify-between gap-2 border-b p-4">
@@ -18,15 +23,15 @@ export default function RecentTickets({ role }) {
           View queue
         </Link>
       </div>
-      {!currentData ? (
+      {!tickets ? (
         <p className="p-4" role="status">
           Loading tickets…
         </p>
-      ) : !currentData.items?.length ? (
+      ) : !tickets?.length ? (
         <p className="p-4 text-muted-foreground">No tickets in this queue.</p>
       ) : (
         <ul className="divide-y">
-          {currentData.items.map((ticket) => (
+          {tickets.map((ticket) => (
             <li key={ticket.id}>
               <Link
                 className="flex flex-wrap items-center gap-3 p-4 text-sm hover:bg-accent"

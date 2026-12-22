@@ -1,53 +1,19 @@
-import {
-  configureStore,
-  createListenerMiddleware,
-  isAnyOf,
-  isRejectedWithValue,
-} from '@reduxjs/toolkit'
-import { setupListeners } from '@reduxjs/toolkit/query'
-import { authApi } from '@/features/auth/authApi'
-import { baseApi } from '@/api/baseApi'
-import session, {
-  signedOut,
-  expired,
-  setToken,
-  listenForChanges,
-} from '@/features/auth/session'
+import { createSelector } from '@reduxjs/toolkit'
+import { store as currentStore } from '@/store/store'
 
-const lifecycle = createListenerMiddleware()
-lifecycle.startListening({
-  matcher: isAnyOf(signedOut, expired),
-  effect: (_, api) => {
-    setToken(undefined)
-    api.dispatch(baseApi.util.resetApiState())
-  },
-})
-lifecycle.startListening({
-  matcher: isRejectedWithValue,
-  effect: (action, api) => {
-    if (action.payload?.status === 403 && action.meta.arg?.endpointName !== 'me')
-      api.dispatch(baseApi.util.invalidateTags(['Profile']))
-  },
-})
-// Do not retain records from an earlier authorisation scope.
-lifecycle.startListening({
-  matcher: authApi.endpoints.me.matchFulfilled,
-  effect: (action, api) => {
-    const previous = authApi.endpoints.me.select()(api.getOriginalState()).data
-    if (
-      previous &&
-      (previous.id !== action.payload.id || previous.role !== action.payload.role)
-    ) {
-      api.dispatch(baseApi.util.resetApiState())
+// Old imports expose the previous read-only state shape without a second cache.
+const legacyState = createSelector(
+  [(state) => state.user, (state) => state.operations, (state) => state.notification],
+  (user, operations, notification) => {
+    const queries = {}
+    for (const [name, request] of Object.entries({ ...operations, ...notification })) {
+      if (request.data != null || request.loading || request.error) queries[name] = request
     }
+    return { session: user.status, deskApi: { queries } }
   },
-})
-export const store = configureStore({
-  reducer: { session, [baseApi.reducerPath]: baseApi.reducer },
-  middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().prepend(lifecycle.middleware).concat(baseApi.middleware),
-  // Mutation arguments include passwords. Never expose them in Redux DevTools.
-  devTools: false,
-})
-setupListeners(store.dispatch)
-listenForChanges(() => store.dispatch(signedOut()))
+)
+const snapshot = createSelector([(state) => state, legacyState], (state, legacy) => ({
+  ...state,
+  ...legacy,
+}))
+export const store = { ...currentStore, getState: () => snapshot(currentStore.getState()) }

@@ -1,69 +1,40 @@
-import { baseApi } from '@/api/baseApi'
-const peopleTags = ['People', 'Matches', 'Audit']
-export const organisationApi = baseApi.injectEndpoints({
-  endpoints: (build) => ({
-    directory: build.query({
-      query: ({ engineers, page, sort, direction }) => ({
-        url: engineers ? 'users/engineers' : 'users',
-        params: { page, sort, direction, size: 20 },
-      }),
-      providesTags: ['People'],
-    }),
-    people: build.query({
-      query: (params) => ({ url: 'admin/people', params }),
-      providesTags: ['People'],
-    }),
-    role: build.mutation({
-      query: ({ id, role }) => ({
-        url: 'users/' + id + '/role',
-        method: 'PATCH',
-        body: { role },
-      }),
-      invalidatesTags: [...peopleTags, 'Profile'],
-    }),
-    account: build.mutation({
-      query: ({ id, ...body }) => ({ url: 'admin/people/' + id, method: 'PATCH', body }),
-      invalidatesTags: [...peopleTags, 'Profile'],
-    }),
-    engineer: build.mutation({
-      query: ({ id, ...body }) => ({ url: 'admin/engineers/' + id, method: 'PUT', body }),
-      invalidatesTags: peopleTags,
-    }),
-    availability: build.mutation({
-      query: (available) => ({
-        url: 'work/availability',
-        method: 'PATCH',
-        params: { available },
-      }),
-      invalidatesTags: peopleTags,
-    }),
-    departments: build.query({
-      query: () => 'admin/departments',
-      providesTags: ['Department'],
-    }),
-    saveDepartment: build.mutation({
-      query: (body) => ({ url: 'admin/departments', method: 'POST', body }),
-      invalidatesTags: ['Department', 'Audit'],
-    }),
-    catalogue: build.query({
-      query: (kind) => ({ url: 'work/catalogue', params: { kind } }),
-      providesTags: ['Catalogue'],
-    }),
-    saveCode: build.mutation({
-      query: (body) => ({ url: 'admin/catalogue', method: 'PUT', body }),
-      invalidatesTags: ['Catalogue', 'Matches', 'Audit'],
-    }),
-  }),
-})
-export const {
-  useDirectoryQuery,
-  usePeopleQuery,
-  useRoleMutation,
-  useAccountMutation,
-  useEngineerMutation,
-  useAvailabilityMutation,
-  useDepartmentsQuery,
-  useSaveDepartmentMutation,
-  useCatalogueQuery,
-  useSaveCodeMutation,
-} = organisationApi
+import {
+  fetchEmployees,
+  fetchStaff,
+  changeRole,
+  updateAccount,
+} from '@/store/slices/employeeSlice'
+import { fetchEngineers, updateEngineer } from '@/store/slices/engineerSlice'
+import { fetchDepartments, saveDepartment } from '@/store/slices/departmentSlice'
+import { fetchCatalogue, saveCode } from '@/store/slices/categorySlice'
+import { updateAvailability } from '@/store/slices/dashboardSlice'
+import { fetchProfile } from '@/store/slices/userSlice'
+
+// Standalone integrations can sign in without mounting the protected route.
+function availability(available) {
+  return (dispatch, getState) => {
+    const result = (async () => {
+      if (!getState().user.user) await dispatch(fetchProfile()).unwrap()
+      return dispatch(updateAvailability(available)).unwrap()
+    })()
+    result.unwrap = () => result
+    return result
+  }
+}
+export const organisationApi = {
+  endpoints: {
+    directory: {
+      initiate: ({ engineers, page, sort, direction }) =>
+        (engineers ? fetchEngineers : fetchEmployees)({ page, sort, direction, size: 20 }),
+    },
+    people: { initiate: (params) => fetchStaff(params) },
+    role: { initiate: (body) => changeRole(body) },
+    account: { initiate: (body) => updateAccount(body) },
+    engineer: { initiate: (body) => updateEngineer(body) },
+    availability: { initiate: availability },
+    departments: { initiate: () => fetchDepartments() },
+    saveDepartment: { initiate: (body) => saveDepartment(body) },
+    catalogue: { initiate: (kind) => fetchCatalogue(kind) },
+    saveCode: { initiate: (body) => saveCode(body) },
+  },
+}

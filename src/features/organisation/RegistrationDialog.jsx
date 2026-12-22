@@ -8,25 +8,25 @@ import { Button } from '@/components/ui/button'
 import Field from '@/components/forms/Field'
 import { employeeIdentity } from '@/features/auth/schemas'
 import { errorMessage } from '@/features/auth/errors'
-import { employeeRegistrationApi } from './employeeRegistrationApi'
+import {
+  issueRegistrationCode,
+  revokeRegistration,
+} from '@/store/slices/registrationCodeSlice'
 import RegistrationCode from './RegistrationCode'
 
 const actions = {
   authorise: {
     title: 'Authorise employee',
-    endpoint: 'authoriseEmployee',
     description: 'Use the employee ID and official email assigned by your organisation.',
   },
   regenerate: {
     title: 'Generate new code?',
     confirm: 'Replace code',
-    endpoint: 'regenerateCode',
     description: 'The previous registration code will stop working immediately.',
   },
   revoke: {
     title: 'Revoke authorisation?',
     confirm: 'Confirm revocation',
-    endpoint: 'revokeRegistration',
     description:
       'This permanently revokes this authorisation. The employee cannot register with this code.',
   },
@@ -35,7 +35,7 @@ const actions = {
 export default function RegistrationDialog({ action, row, onClose }) {
   const dispatch = useDispatch()
   const [issued, setIssued] = useState(null)
-  const { title, endpoint, description, confirm } = actions[action]
+  const { title, description, confirm } = actions[action]
   const {
     register,
     handleSubmit,
@@ -46,16 +46,14 @@ export default function RegistrationDialog({ action, row, onClose }) {
   })
   async function submit(values) {
     try {
-      // Untracked mutations return the result to this mounted sheet without caching the code in Redux.
-      const request = employeeRegistrationApi.endpoints[endpoint].initiate(
-        row ? row.id : values,
-        { track: false },
-      )
-      const response = await dispatch(request).unwrap()
       if (action === 'revoke') {
+        await dispatch(revokeRegistration(row.id)).unwrap()
         toast.success('Registration authorisation revoked.')
         onClose()
-      } else setIssued(response)
+      } else {
+        const issued = await dispatch(issueRegistrationCode(row ? { id: row.id } : values))
+        setIssued(issued)
+      }
     } catch (error) {
       const conflict = row
         ? 'This authorisation has changed. Close this panel and check its current status.'

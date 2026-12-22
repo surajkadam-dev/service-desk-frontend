@@ -1,42 +1,29 @@
-import { baseApi } from '@/api/baseApi'
-export const operationsApi = baseApi.injectEndpoints({
-  endpoints: (build) => ({
-    policies: build.query({ query: () => 'admin/policies', providesTags: ['Policy'] }),
-    savePolicy: build.mutation({
-      query: (body) => ({ url: 'admin/policies', method: 'PUT', body }),
-      invalidatesTags: ['Policy', 'Audit'],
-    }),
-    escalations: build.query({
-      query: (page) => ({ url: 'admin/escalations', params: { page } }),
-    }),
-    audit: build.query({
-      query: (params) => ({ url: 'admin/audit', params }),
-      providesTags: ['Audit'],
-    }),
-    notifications: build.query({
-      query: (page) => ({ url: 'work/notifications', params: { page } }),
-      providesTags: ['Notification'],
-    }),
-    unread: build.query({
-      query: () => 'work/notifications/unread',
-      providesTags: ['Notification'],
-    }),
-    markRead: build.mutation({
-      query: (notificationId) => ({
-        url: 'work/notifications',
-        method: 'PATCH',
-        params: { notificationId },
-      }),
-      invalidatesTags: ['Notification'],
-    }),
-  }),
-})
-export const {
-  usePoliciesQuery,
-  useSavePolicyMutation,
-  useEscalationsQuery,
-  useAuditQuery,
-  useNotificationsQuery,
-  useUnreadQuery,
-  useMarkReadMutation,
-} = operationsApi
+import {
+  fetchPolicies,
+  savePolicy,
+  fetchEscalations,
+  fetchAuditLogs,
+} from '@/store/slices/operationsSlice'
+import {
+  fetchNotifications,
+  fetchUnreadCount,
+  markNotificationsRead,
+} from '@/store/slices/notificationSlice'
+
+// Adapter for callers that still use the previous endpoint names.
+export const operationsApi = {
+  endpoints: {
+    policies: { initiate: () => fetchPolicies() },
+    savePolicy: { initiate: (body) => savePolicy(body) },
+    escalations: { initiate: (page) => fetchEscalations(page) },
+    audit: {
+      initiate: (params) => fetchAuditLogs(params),
+      select: () => (state) => ({ data: state.operations.audit.data ?? undefined }),
+    },
+    notifications: { initiate: (page) => fetchNotifications(page) },
+    unread: { initiate: () => fetchUnreadCount() },
+    markRead: {
+      initiate: (id) => markNotificationsRead(id === undefined ? { all: true } : { id }),
+    },
+  },
+}
